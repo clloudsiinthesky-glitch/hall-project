@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ADMIN MENU</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <nav class="nav-admin">
+    <h1>🔧 Admin Menu</h1>
+    <a href="index.html" onclick="localStorage.removeItem('role')">Log out</a>
+  </nav>
+
+  <div class="main">
+    <div id="msg" class="msg"></div>
+
+    <div class="layout">
+
+      <!-- فورم الإضافة -->
+      <div class="form-card">
+        <h2>➕ Add New Hall</h2>
+
+        <div class="form-group">
+          <label>Hall Name</label>
+          <input type="text" id="hallName"/>
+        </div>
+        <div class="form-group">
+          <label>Hall Location</label>
+          <input type="text" id="hallLocation"/>
+        </div>
+        <div class="form-group">
+          <label>Hall Price (Day)</label>
+          <input type="number" id="hallPrice"/>
+        </div>
+        <div class="form-group">
+          <label>Hall Capacity</label>
+          <input type="number" id="hallCapacity"/>
+        </div>
+
+        <button class="btn btn-dark btn-full" onclick="addHall()">Add The Hall</button>
+      </div>
+
+      <!-- جدول القاعات -->
+      <div class="table-card">
+        <h2>📋Halls Table</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Location</th>
+              <th>Price</th>
+              <th>Capacity</th>
+              <th>State</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody id="hallsTable"></tbody>
+        </table>
+        <div id="emptyMsg" class="empty" style="display:none">There's No Hall</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (localStorage.getItem('role') !== 'admin') {
+      window.location.href = 'index.html';
+    }
+
+    function loadHalls() {
+      const saved = localStorage.getItem('halls');
+      if (saved) return JSON.parse(saved);
+      return [
+        { id: 1, name: "Royal",   location: "Baghdad", price: 500, capacity: 300, isReserved: false },
+        { id: 2, name: "Diamond", location: "Basra",   price: 700, capacity: 500, isReserved: false },
+        { id: 3, name: "Golden",  location: "Erbil",   price: 600, capacity: 400, isReserved: false },
+      ];
+    }
+
+    function saveHalls(halls) { localStorage.setItem('halls', JSON.stringify(halls)); }
+
+    let halls = loadHalls();
+
+    function renderTable() {
+      const tbody    = document.getElementById('hallsTable');
+      const emptyMsg = document.getElementById('emptyMsg');
+      tbody.innerHTML = '';
+
+      if (halls.length === 0) {
+        emptyMsg.style.display = 'block';
+        return;
+      }
+
+      emptyMsg.style.display = 'none';
+
+      halls.forEach(hall => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${hall.id}</td>
+          <td>${hall.name}</td>
+          <td>${hall.location}</td>
+          <td>${hall.price}$</td>
+          <td>${hall.capacity}</td>
+          <td>
+            <span class="badge ${hall.isReserved ? 'badge-reserved' : 'badge-available'}">
+              ${hall.isReserved ? 'Reserved' : 'Available'}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-danger" onclick="deleteHall(${hall.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addHall() {
+      const name     = document.getElementById('hallName').value.trim();
+      const location = document.getElementById('hallLocation').value.trim();
+      const price    = parseFloat(document.getElementById('hallPrice').value);
+      const capacity = parseInt(document.getElementById('hallCapacity').value);
+
+      if (!name || !location || isNaN(price) || isNaN(capacity)) {
+        showMsg('Please fill in all fields correctly ❌', 'error');
+        return;
+      }
+
+      if (price <= 0 || capacity <= 0) {
+        showMsg('The price and capacity should be more than zero ❌', 'error');
+        return;
+      }
+
+      const newId = halls.length > 0 ? Math.max(...halls.map(h => h.id)) + 1 : 1;
+      halls.push({ id: newId, name, location, price, capacity, isReserved: false });
+      saveHalls(halls);
+      renderTable();
+      showMsg(`Hall Successfully Added"${name}"✅`, 'success');
+
+      document.getElementById('hallName').value     = '';
+      document.getElementById('hallLocation').value = '';
+      document.getElementById('hallPrice').value    = '';
+      document.getElementById('hallCapacity').value = '';
+    }
+
+    function deleteHall(id) {
+      const hall = halls.find(h => h.id === id);
+
+      if (hall.isReserved) {
+        showMsg('CAN NOT DELETE A RESERVED HALL ❌', 'error');
+        return;
+      }
+
+      halls = halls.filter(h => h.id !== id);
+      saveHalls(halls);
+      renderTable();
+      showMsg(`Hall is Deleted"${hall.name}" ✅`, 'success');
+    }
+
+    function showMsg(text, type) {
+      const msg = document.getElementById('msg');
+      msg.textContent = text;
+      msg.className = `msg msg-${type}`;
+      setTimeout(() => { msg.className = 'msg'; }, 4000);
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>

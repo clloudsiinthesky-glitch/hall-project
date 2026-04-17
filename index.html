@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hall Reservation System</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body class="login-body">
+  <div class="login-card">
+    <div class="icon">🏛️</div>
+    <h1>HALL RESERVATION</h1>
+    <p class="subtitle">Log in</p>
+ 
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="username" placeholder="Enetr username"/>
+    </div>
+ 
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Enter password"/>
+    </div>
+ 
+    <button class="btn btn-primary btn-full" onclick="login()">login</button>
+ 
+    <div class="msg msg-error" id="errorMsg" style="display:none; margin-top:14px;">
+     Wrong username or password ❌
+    </div>
+  </div>
+ 
+  <script>
+    const accounts = [
+      { username: "admin", password: "0000", role: "admin" },
+      { username: "user",  password: "1111", role: "user"  }
+    ];
+ 
+    function login() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const account  = accounts.find(a => a.username === username && a.password === password);
+ 
+      if (!account) {
+        document.getElementById('errorMsg').style.display = 'block';
+        return;
+      }
+ 
+      localStorage.setItem('role', account.role);
+      window.location.href = account.role === 'admin' ? 'admin.html' : 'user.html';
+    }
+ 
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  </script>
+ 
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>User Interface</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <nav class="nav-user">
+    <h1>🏛️ Hall Reservation - User </h1>
+    <a href="index.html" onclick="localStorage.removeItem('role')">Logout </a>
+  </nav>
+
+  <div class="main">
+    <div id="msg" class="msg"></div>
+    <h2>Available Halls</h2>
+    <div class="halls-grid" id="hallsGrid"></div>
+  </div>
+
+  <!-- Modal الحجز -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h3>Reservation Hall — <span id="modalHallName"></span></h3>
+
+      <div class="form-group">
+        <label>Event Date</label>
+        <input type="date" id="eventDate"/>
+      </div>
+      <div class="form-group">
+        <label>Event Time</label>
+        <input type="time" id="eventTime"/>
+      </div>
+      <div class="form-group">
+        <label>Event Type</label>
+        <select id="eventType">
+          <option value="">-- Choices --</option>
+          <option value="Wedding">Wedding</option>
+          <option value="conference">conference</option>
+          <option value="graduation">graduation</option>
+          <option value="meeting">meeting</option>
+          <option value="Another">Another</option>
+        </select>
+      </div>
+
+      <div class="modal-btns">
+        <button class="btn btn-outline" onclick="closeModal()">Decline</button>
+        <button class="btn btn-primary" onclick="confirmReservation()">Confirm Reservation</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (localStorage.getItem('role') !== 'user') {
+      window.location.href = 'index.html';
+    }
+
+    function loadHalls() {
+      const saved = localStorage.getItem('halls');
+      if (saved) return JSON.parse(saved);
+      return [
+        { id: 1, name: "Royal",   location: "Baghdad", price: 500, capacity: 300, isReserved: false },
+        { id: 2, name: "Diamond", location: "Basra",   price: 700, capacity: 500, isReserved: false },
+        { id: 3, name: "Golden",  location: "Erbil",   price: 600, capacity: 400, isReserved: false },
+      ];
+    }
+
+    function saveHalls(halls) { localStorage.setItem('halls', JSON.stringify(halls)); }
+
+    let halls = loadHalls();
+    let selectedHallId = null;
+
+    function renderHalls() {
+      const grid = document.getElementById('hallsGrid');
+      grid.innerHTML = '';
+
+      if (halls.length === 0) {
+        grid.innerHTML = '<p style="color:#888">Theres no available halls</p>';
+        return;
+      }
+
+      halls.forEach(hall => {
+        const card = document.createElement('div');
+        card.className = 'hall-card';
+        card.innerHTML = `
+          <h3>🏛️ ${hall.name}</h3>
+          <p>📍 ${hall.location}</p>
+          <p>👥 people ${hall.capacity} capacity</p>
+          <p>💰 ${hall.price} Dollar / Day</p>
+          <span class="badge ${hall.isReserved ? 'badge-reserved' : 'badge-available'}">
+            ${hall.isReserved ? 'Reserved ❌' : 'Available ✅'}
+          </span><br/>
+          ${hall.isReserved
+            ? `<button class="btn btn-danger" onclick="cancelReservation(${hall.id})">Cancel Reservation</button>`
+            : `<button class="btn btn-primary" onclick="openModal(${hall.id})">Book now</button>`
+          }
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openModal(id) {
+      selectedHallId = id;
+      document.getElementById('modalHallName').textContent = halls.find(h => h.id === id).name;
+      document.getElementById('eventDate').value = '';
+      document.getElementById('eventTime').value = '';
+      document.getElementById('eventType').value = '';
+      document.getElementById('modalOverlay').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('active');
+      selectedHallId = null;
+    }
+
+    function confirmReservation() {
+      const date      = document.getElementById('eventDate').value;
+      const time      = document.getElementById('eventTime').value;
+      const eventType = document.getElementById('eventType').value;
+
+      if (!date || !time || !eventType) {
+        showMsg('Please fill in all fields correctly ❌', 'error');
+        return;
+      }
+
+      const hall = halls.find(h => h.id === selectedHallId);
+      hall.isReserved = true;
+      saveHalls(halls);
+      closeModal();
+      renderHalls();
+      showMsg(`Your reservation ${hall.name} has been completed successfully 🎉 | ${date} - ${time} - ${eventType}`, 'success');
+    }
+
+    function cancelReservation(id) {
+      const hall = halls.find(h => h.id === id);
+      hall.isReserved = false;
+      saveHalls(halls);
+      renderHalls();
+      showMsg(`Hall reservation cancelled ${hall.name} ✅`, 'success');
+    }
+
+    function showMsg(text, type) {
+      const msg = document.getElementById('msg');
+      msg.textContent = text;
+      msg.className = `msg msg-${type}`;
+      setTimeout(() => { msg.className = 'msg'; }, 4000);
+    }
+
+    renderHalls();
+
+    document.getElementById('modalOverlay').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+  </script>
+
+</body>
+</html>
